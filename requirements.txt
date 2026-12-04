@@ -1,0 +1,6 @@
+pandas>=2.0
+pyarrow
+numpy
+scikit-learn>=1.4
+lxml
+pytest

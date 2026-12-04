@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2P Process Health Check: BPI Challenge 2019</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bpmn-js@17.11.1/dist/assets/diagram-js.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn.css">
+<style>
+  :root { --ink:#1d2430; --muted:#5b6575; --line:#dde2ea; --bg:#f6f7f9; --slow:#c2410c; --mid:#b45309; --ok:#15803d; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:22px 28px 10px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; padding:10px 28px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .kpi b { display:block; font-size:24px; font-variant-numeric:tabular-nums; }
+  .kpi span { color:var(--muted); font-size:13px; }
+  #canvas { height:470px; margin:10px 28px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .legend { margin:0 28px; color:var(--muted); font-size:13px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 4px -1px 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 28px 40px; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
+  h2 { font-size:16px; margin:2px 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:6px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .why { color:var(--muted); font-size:12.5px; }
+  .badge { background:#fff; border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:12px system-ui;
+           white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .badge.slow { border-color:var(--slow); color:var(--slow); }
+  .slow-task:not(.djs-connection) .djs-visual > :nth-child(1) { fill:#fff1e8 !important; stroke:var(--slow) !important; }
+  .mid-task:not(.djs-connection) .djs-visual > :nth-child(1) { fill:#fff8e6 !important; stroke:var(--mid) !important; }
+  footer { color:var(--muted); font-size:12.5px; padding:0 28px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Purchase-to-Pay Process Health Check</h1>
+  <p class="sub">Real purchasing log (BPI Challenge 2019: 3-way match, invoice before goods receipt) replayed against the
+    reference BPMN model. Badges show order lines and the median wait (days) before each step.</p>
+</header>
+<div class="kpis" id="kpis"></div>
+<div id="canvas"></div>
+<p class="legend">Median wait before the step:<i style="background:#fff1e8;border:1px solid var(--slow)"></i>over 20 days
+  <i style="background:#fff8e6;border:1px solid var(--mid)"></i>5 to 20 days</p>
+<div class="grid">
+  <section><h2>Rule breaks found</h2><table id="rules"></table></section>
+  <section><h2>Slowest hand-overs (500+ order lines)</h2><table id="slow"></table>
+    <h2 style="margin-top:18px">Where real orders leave the model (first unexpected step)</h2><table id="dev"></table></section>
+  <section><h2>Predicting manual payment blocks</h2><table id="pred"></table>
+    <p class="why">AUC: 0.5 = coin flip, 1.0 = perfect ranking. "Top 10%": share of the 10% most-flagged order lines
+      that really got blocked. Test set: order lines created Jul–Aug 2018, trained on Jan–Jun 2018.</p></section>
+  <section><h2>Most common paths</h2><table id="paths"></table></section>
+</div>
+<footer>Data: van Dongen (2019) BPI Challenge 2019, via Qureshi (2025) Zenodo 10.5281/zenodo.17295283 (CC BY 4.0).
+  Code: github.com/cosst6/bosch. Diagram drawn with bpmn-js.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bpmn-js@17.11.1/dist/bpmn-navigated-viewer.production.min.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.P2P;
+const fmt = n => Number(n).toLocaleString("en-US");
+const pct = x => (100 * x).toFixed(1) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function kpis() {
+  const o = D.overview, c = D.conformance, k = D.compliance;
+  const items = [
+    [fmt(o.cases), "order lines"], [fmt(o.variants), "different paths through the process"],
+    [pct(c.fitness_share), "of finished lines follow the model"],
+    [fmt(k.any_compliance_issue.cases), "lines break a purchasing rule"],
+    [o.days_create_to_paid.median + " days", "median from order to payment"],
+  ];
+  document.getElementById("kpis").innerHTML = items.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
+}
+
+function tables() {
+  const k = D.compliance;
+  document.getElementById("rules").innerHTML = "<tr><th>Rule</th><th class='n'>Lines</th></tr>" +
+    Object.entries(k).filter(([id]) => id.startsWith("C")).map(([id, r]) =>
+      `<tr><td><b>${id}</b> ${esc(r.title)}<div class="why">${esc(r.why)}</div></td><td class="n">${fmt(r.cases)}</td></tr>`).join("");
+  document.getElementById("slow").innerHTML = "<tr><th>From → to</th><th class='n'>Lines</th><th class='n'>Median wait</th></tr>" +
+    D.bottlenecks.map(b => `<tr><td>${esc(b.from)} → ${esc(b.to)}</td><td class="n">${fmt(b.cases)}</td><td class="n">${b.median_wait_days} d</td></tr>`).join("");
+  document.getElementById("dev").innerHTML = "<tr><th>Step</th><th class='n'>Lines</th></tr>" +
+    Object.entries(D.conformance.top_first_deviation).slice(0, 6).map(([a, n]) =>
+      `<tr><td>${esc(a)}</td><td class="n">${fmt(n)}</td></tr>`).join("");
+  const names = {same_guess_for_all: "Same guess for every line", vendor_history_only: "Vendor's past block rate",
+                 rule_goods_not_yet_received: "Rule: goods not received yet", gradient_boosting: "Machine-learning model"};
+  let rows = "<tr><th>When / method</th><th class='n'>AUC</th><th class='n'>Top 10%</th></tr>";
+  for (const [when, label] of [["at_order_creation", "When the order is created"], ["at_invoice_receipt", "When the invoice is recorded"]]) {
+    const p = D.prediction[when];
+    rows += `<tr><td colspan="3"><b>${label}</b> (blocked on average: ${pct(p.base_rate)})</td></tr>`;
+    for (const [m, r] of Object.entries(p)) if (m !== "base_rate")
+      rows += `<tr><td>${names[m] || m}</td><td class="n">${r.auc.toFixed(3)}</td><td class="n">${pct(r.precision_top10pct)}</td></tr>`;
+  }
+  document.getElementById("pred").innerHTML = rows;
+  document.getElementById("paths").innerHTML = "<tr><th>Path</th><th class='n'>Share</th></tr>" +
+    D.overview.top_variants.slice(0, 6).map(v => `<tr><td>${esc(v.path)}</td><td class="n">${pct(v.share)}</td></tr>`).join("");
+}
+
+async function diagram() {
+  const viewer = new BpmnJS({ container: "#canvas" });
+  const xml = await (await fetch("p2p.bpmn")).text();
+  await viewer.importXML(xml);
+  const canvas = viewer.get("canvas"), overlays = viewer.get("overlays");
+  canvas.zoom("fit-viewport");
+  for (const [id, s] of Object.entries(D.tasks)) {
+    const w = s.median_wait_days;
+    const cls = w > 20 ? "slow" : "";
+    if (w > 20) canvas.addMarker(id, "slow-task"); else if (w > 5) canvas.addMarker(id, "mid-task");
+    overlays.add(id, { position: { bottom: 14, left: -6 },
+      html: `<div class="badge ${cls}">${fmt(s.cases)} lines · ${w == null ? "–" : w + " d"}</div>` });
+  }
+}
+
+kpis(); tables();
+diagram().catch(e => { document.getElementById("canvas").innerHTML =
+  `<p style="padding:20px">Could not draw the diagram (${esc(e.message)}). Open this page through a web server, e.g. GitHub Pages
+   or <code>python -m http.server</code> in the docs folder.</p>`; });
+</script>
+</body>
+</html>

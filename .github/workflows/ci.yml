@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Unit tests (checker, replay, compliance rules)
+        run: python -m pytest -q tests
+
+  bpmn-governance:
+    # "Process governance as code": every BPMN diagram in the repo must pass the checker
+    # before it can be merged, the same review a model gets before it is published.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check every .bpmn file
+        run: python -m p2phealth lint $(git ls-files '*.bpmn') --strict
