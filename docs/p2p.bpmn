@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs_p2p" targetNamespace="https://github.com/cosst6/bosch">
+  <collaboration id="collab">
+    <participant id="pool" name="Purchase to Pay (3-way match, invoice before goods receipt)" processRef="p2p"/>
+  </collaboration>
+  <process id="p2p" name="Purchase to Pay: 3-way match, invoice before goods receipt" isExecutable="false">
+    <laneSet id="lanes">
+      <lane id="lane_purch" name="Purchasing">
+        <flowNodeRef>start</flowNodeRef>
+        <flowNodeRef>gw_pr</flowNodeRef>
+        <flowNodeRef>t_pr</flowNodeRef>
+        <flowNodeRef>gw_pr_join</flowNodeRef>
+        <flowNodeRef>t_po</flowNodeRef>
+        <flowNodeRef>gw_del</flowNodeRef>
+        <flowNodeRef>t_del</flowNodeRef>
+        <flowNodeRef>end_del</flowNodeRef>
+        <flowNodeRef>gw_oc</flowNodeRef>
+        <flowNodeRef>t_oc</flowNodeRef>
+        <flowNodeRef>gw_oc_join</flowNodeRef>
+        <flowNodeRef>gw_split</flowNodeRef>
+      </lane>
+      <lane id="lane_vendor" name="Vendor">
+        <flowNodeRef>t_vi</flowNodeRef>
+      </lane>
+      <lane id="lane_wh" name="Warehouse">
+        <flowNodeRef>t_gr</flowNodeRef>
+      </lane>
+      <lane id="lane_ap" name="Accounts Payable">
+        <flowNodeRef>t_ir</flowNodeRef>
+        <flowNodeRef>gw_join</flowNodeRef>
+        <flowNodeRef>gw_blk</flowNodeRef>
+        <flowNodeRef>t_rpb</flowNodeRef>
+        <flowNodeRef>gw_blk_join</flowNodeRef>
+        <flowNodeRef>t_ci</flowNodeRef>
+        <flowNodeRef>end_paid</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="start" name="Purchase need"><outgoing>f1</outgoing></startEvent>
+    <exclusiveGateway id="gw_pr" name="Requisition?"><incoming>f1</incoming><outgoing>f2</outgoing><outgoing>f3</outgoing></exclusiveGateway>
+    <userTask id="t_pr" name="Create Purchase Requisition Item"><incoming>f2</incoming><outgoing>f4</outgoing></userTask>
+    <exclusiveGateway id="gw_pr_join" name=""><incoming>f3</incoming><incoming>f4</incoming><outgoing>f5</outgoing></exclusiveGateway>
+    <userTask id="t_po" name="Create Purchase Order Item"><incoming>f5</incoming><outgoing>f6</outgoing></userTask>
+    <exclusiveGateway id="gw_del" name="Still needed?"><incoming>f6</incoming><outgoing>f7</outgoing><outgoing>f9</outgoing></exclusiveGateway>
+    <userTask id="t_del" name="Delete Purchase Order Item"><incoming>f7</incoming><outgoing>f8</outgoing></userTask>
+    <endEvent id="end_del" name="Item cancelled"><incoming>f8</incoming></endEvent>
+    <exclusiveGateway id="gw_oc" name="Confirmation?"><incoming>f9</incoming><outgoing>f10</outgoing><outgoing>f11</outgoing></exclusiveGateway>
+    <userTask id="t_oc" name="Receive Order Confirmation"><incoming>f10</incoming><outgoing>f12</outgoing></userTask>
+    <exclusiveGateway id="gw_oc_join" name=""><incoming>f11</incoming><incoming>f12</incoming><outgoing>f13</outgoing></exclusiveGateway>
+    <parallelGateway id="gw_split" name=""><incoming>f13</incoming><outgoing>f14</outgoing><outgoing>f15</outgoing></parallelGateway>
+    <task id="t_vi" name="Vendor creates invoice"><incoming>f14</incoming><outgoing>f16</outgoing></task>
+    <userTask id="t_gr" name="Record Goods Receipt"><incoming>f15</incoming><outgoing>f18</outgoing></userTask>
+    <userTask id="t_ir" name="Record Invoice Receipt"><incoming>f16</incoming><outgoing>f17</outgoing></userTask>
+    <parallelGateway id="gw_join" name=""><incoming>f17</incoming><incoming>f18</incoming><outgoing>f19</outgoing></parallelGateway>
+    <exclusiveGateway id="gw_blk" name="Blocked?"><incoming>f19</incoming><outgoing>f20</outgoing><outgoing>f21</outgoing></exclusiveGateway>
+    <userTask id="t_rpb" name="Remove Payment Block"><incoming>f20</incoming><outgoing>f22</outgoing></userTask>
+    <exclusiveGateway id="gw_blk_join" name=""><incoming>f21</incoming><incoming>f22</incoming><outgoing>f23</outgoing></exclusiveGateway>
+    <userTask id="t_ci" name="Clear Invoice"><incoming>f23</incoming><outgoing>f24</outgoing></userTask>
+    <endEvent id="end_paid" name="Invoice paid"><incoming>f24</incoming></endEvent>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="gw_pr" name=""/>
+    <sequenceFlow id="f2" sourceRef="gw_pr" targetRef="t_pr" name="yes"/>
+    <sequenceFlow id="f3" sourceRef="gw_pr" targetRef="gw_pr_join" name="no"/>
+    <sequenceFlow id="f4" sourceRef="t_pr" targetRef="gw_pr_join" name=""/>
+    <sequenceFlow id="f5" sourceRef="gw_pr_join" targetRef="t_po" name=""/>
+    <sequenceFlow id="f6" sourceRef="t_po" targetRef="gw_del" name=""/>
+    <sequenceFlow id="f7" sourceRef="gw_del" targetRef="t_del" name="no"/>
+    <sequenceFlow id="f8" sourceRef="t_del" targetRef="end_del" name=""/>
+    <sequenceFlow id="f9" sourceRef="gw_del" targetRef="gw_oc" name="yes"/>
+    <sequenceFlow id="f10" sourceRef="gw_oc" targetRef="t_oc" name="yes"/>
+    <sequenceFlow id="f11" sourceRef="gw_oc" targetRef="gw_oc_join" name="no"/>
+    <sequenceFlow id="f12" sourceRef="t_oc" targetRef="gw_oc_join" name=""/>
+    <sequenceFlow id="f13" sourceRef="gw_oc_join" targetRef="gw_split" name=""/>
+    <sequenceFlow id="f14" sourceRef="gw_split" targetRef="t_vi" name=""/>
+    <sequenceFlow id="f15" sourceRef="gw_split" targetRef="t_gr" name=""/>
+    <sequenceFlow id="f16" sourceRef="t_vi" targetRef="t_ir" name=""/>
+    <sequenceFlow id="f17" sourceRef="t_ir" targetRef="gw_join" name=""/>
+    <sequenceFlow id="f18" sourceRef="t_gr" targetRef="gw_join" name=""/>
+    <sequenceFlow id="f19" sourceRef="gw_join" targetRef="gw_blk" name=""/>
+    <sequenceFlow id="f20" sourceRef="gw_blk" targetRef="t_rpb" name="yes"/>
+    <sequenceFlow id="f21" sourceRef="gw_blk" targetRef="gw_blk_join" name="no"/>
+    <sequenceFlow id="f22" sourceRef="t_rpb" targetRef="gw_blk_join" name=""/>
+    <sequenceFlow id="f23" sourceRef="gw_blk_join" targetRef="t_ci" name=""/>
+    <sequenceFlow id="f24" sourceRef="t_ci" targetRef="end_paid" name=""/>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="collab">
+      <bpmndi:BPMNShape id="pool_di" bpmnElement="pool" isHorizontal="true"><dc:Bounds x="130" y="80" width="2206" height="600"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_purch_di" bpmnElement="lane_purch" isHorizontal="true"><dc:Bounds x="160" y="80" width="2176" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_vendor_di" bpmnElement="lane_vendor" isHorizontal="true"><dc:Bounds x="160" y="230" width="2176" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_wh_di" bpmnElement="lane_wh" isHorizontal="true"><dc:Bounds x="160" y="380" width="2176" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_ap_di" bpmnElement="lane_ap" isHorizontal="true"><dc:Bounds x="160" y="530" width="2176" height="150"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="200" y="137.0" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_pr_di" bpmnElement="gw_pr"><dc:Bounds x="280" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_pr_di" bpmnElement="t_pr"><dc:Bounds x="360" y="115.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_pr_join_di" bpmnElement="gw_pr_join"><dc:Bounds x="500" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_po_di" bpmnElement="t_po"><dc:Bounds x="580" y="115.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_del_di" bpmnElement="gw_del"><dc:Bounds x="720" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_del_di" bpmnElement="t_del"><dc:Bounds x="800" y="115.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_del_di" bpmnElement="end_del"><dc:Bounds x="940" y="137.0" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_oc_di" bpmnElement="gw_oc"><dc:Bounds x="1010" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_oc_di" bpmnElement="t_oc"><dc:Bounds x="1090" y="115.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_oc_join_di" bpmnElement="gw_oc_join"><dc:Bounds x="1230" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_split_di" bpmnElement="gw_split"><dc:Bounds x="1310" y="130.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_vi_di" bpmnElement="t_vi"><dc:Bounds x="1400" y="265.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_gr_di" bpmnElement="t_gr"><dc:Bounds x="1400" y="415.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_ir_di" bpmnElement="t_ir"><dc:Bounds x="1560" y="565.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_join_di" bpmnElement="gw_join"><dc:Bounds x="1720" y="580.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_blk_di" bpmnElement="gw_blk"><dc:Bounds x="1800" y="580.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_rpb_di" bpmnElement="t_rpb"><dc:Bounds x="1880" y="565.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_blk_join_di" bpmnElement="gw_blk_join"><dc:Bounds x="2020" y="580.0" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_ci_di" bpmnElement="t_ci"><dc:Bounds x="2100" y="565.0" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_paid_di" bpmnElement="end_paid"><dc:Bounds x="2240" y="587.0" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="236" y="155"/><di:waypoint x="280" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="330" y="155"/><di:waypoint x="360" y="155"/><bpmndi:BPMNLabel><dc:Bounds x="336" y="137" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="305" y="130"/><di:waypoint x="305" y="98"/><di:waypoint x="525" y="98"/><di:waypoint x="525" y="130"/><bpmndi:BPMNLabel><dc:Bounds x="311" y="82" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="470" y="155"/><di:waypoint x="500" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="550" y="155"/><di:waypoint x="580" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="690" y="155"/><di:waypoint x="720" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="770" y="155"/><di:waypoint x="800" y="155"/><bpmndi:BPMNLabel><dc:Bounds x="776" y="137" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="910" y="155"/><di:waypoint x="940" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="745" y="130"/><di:waypoint x="745" y="98"/><di:waypoint x="1035" y="98"/><di:waypoint x="1035" y="130"/><bpmndi:BPMNLabel><dc:Bounds x="751" y="82" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1060" y="155"/><di:waypoint x="1090" y="155"/><bpmndi:BPMNLabel><dc:Bounds x="1066" y="137" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1035" y="130"/><di:waypoint x="1035" y="98"/><di:waypoint x="1255" y="98"/><di:waypoint x="1255" y="130"/><bpmndi:BPMNLabel><dc:Bounds x="1041" y="82" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1200" y="155"/><di:waypoint x="1230" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1280" y="155"/><di:waypoint x="1310" y="155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="1335" y="180"/><di:waypoint x="1335" y="305"/><di:waypoint x="1400" y="305"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="1335" y="180"/><di:waypoint x="1335" y="455"/><di:waypoint x="1400" y="455"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="1510" y="305"/><di:waypoint x="1535" y="305"/><di:waypoint x="1535" y="605"/><di:waypoint x="1560" y="605"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="1670" y="605"/><di:waypoint x="1720" y="605"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f18_di" bpmnElement="f18"><di:waypoint x="1510" y="455"/><di:waypoint x="1745" y="455"/><di:waypoint x="1745" y="580"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f19_di" bpmnElement="f19"><di:waypoint x="1770" y="605"/><di:waypoint x="1800" y="605"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f20_di" bpmnElement="f20"><di:waypoint x="1850" y="605"/><di:waypoint x="1880" y="605"/><bpmndi:BPMNLabel><dc:Bounds x="1856" y="587" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f21_di" bpmnElement="f21"><di:waypoint x="1825" y="580"/><di:waypoint x="1825" y="548"/><di:waypoint x="2045" y="548"/><di:waypoint x="2045" y="580"/><bpmndi:BPMNLabel><dc:Bounds x="1831" y="532" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f22_di" bpmnElement="f22"><di:waypoint x="1990" y="605"/><di:waypoint x="2020" y="605"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f23_di" bpmnElement="f23"><di:waypoint x="2070" y="605"/><di:waypoint x="2100" y="605"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f24_di" bpmnElement="f24"><di:waypoint x="2210" y="605"/><di:waypoint x="2240" y="605"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

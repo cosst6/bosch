@@ -1,0 +1,134 @@
+{
+  "at_order_creation": {
+    "train_lines": 116901,
+    "test_lines": 36462,
+    "train_block_rate": 0.2655,
+    "test_block_rate": 0.2589,
+    "test_vendors_unseen_in_train": 91,
+    "results": {
+      "same_guess_for_all": {
+        "auc": 0.5,
+        "avg_precision": 0.259,
+        "precision_top10pct": 0.254,
+        "ci95": null
+      },
+      "vendor_history_only": {
+        "auc": 0.619,
+        "avg_precision": 0.359,
+        "precision_top10pct": 0.449,
+        "ci95": {
+          "auc": [
+            0.595,
+            0.642
+          ],
+          "avg_precision": [
+            0.32,
+            0.405
+          ],
+          "precision_top10pct": [
+            0.361,
+            0.522
+          ]
+        }
+      },
+      "gradient_boosting": {
+        "auc": 0.655,
+        "avg_precision": 0.378,
+        "precision_top10pct": 0.446,
+        "ci95": {
+          "auc": [
+            0.628,
+            0.679
+          ],
+          "avg_precision": [
+            0.344,
+            0.422
+          ],
+          "precision_top10pct": [
+            0.391,
+            0.508
+          ]
+        }
+      }
+    },
+    "feature_importance_auc_drop": {
+      "vendor_rate": 0.1222,
+      "vendor_lines": 0.0184,
+      "lines_in_po": 0.014,
+      "sub_spend_area": 0.0136,
+      "log_value": 0.0093,
+      "creator_is_batch": 0.0067,
+      "item_type": 0.0029,
+      "weekday": 0.0023,
+      "had_requisition": 0.0,
+      "company": 0.0,
+      "source": 0.0,
+      "spend_class": -0.0001,
+      "spend_area": -0.0022
+    }
+  },
+  "at_invoice_receipt": {
+    "train_lines": 111227,
+    "test_lines": 34087,
+    "test_block_rate": 0.2769,
+    "results": {
+      "rule_goods_not_yet_received": {
+        "auc": 0.685,
+        "avg_precision": 0.549,
+        "precision_top10pct": 0.716,
+        "ci95": {
+          "auc": [
+            0.664,
+            0.707
+          ],
+          "avg_precision": [
+            0.521,
+            0.579
+          ],
+          "precision_top10pct": [
+            0.658,
+            0.761
+          ]
+        }
+      },
+      "vendor_history_only": {
+        "auc": 0.628,
+        "avg_precision": 0.395,
+        "precision_top10pct": 0.506,
+        "ci95": {
+          "auc": [
+            0.607,
+            0.651
+          ],
+          "avg_precision": [
+            0.364,
+            0.435
+          ],
+          "precision_top10pct": [
+            0.43,
+            0.561
+          ]
+        }
+      },
+      "gradient_boosting": {
+        "auc": 0.756,
+        "avg_precision": 0.617,
+        "precision_top10pct": 0.776,
+        "ci95": {
+          "auc": [
+            0.736,
+            0.776
+          ],
+          "avg_precision": [
+            0.585,
+            0.646
+          ],
+          "precision_top10pct": [
+            0.718,
+            0.827
+          ]
+        }
+      }
+    }
+  }
+}
